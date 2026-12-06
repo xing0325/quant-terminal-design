@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>iFinD Supercharts · 量化超级终端 — 完整界面与交互架构设计全景 (Design Showcase)</title>
+  <meta name="description" content="基于同花顺 iFinD SDK 与本地高频缓存构建的 TradingView Desktop 级量化超级终端完整 UI/UX 视觉系统、空间架构、6套K线皮肤、6套多图投研布局、AI框选K线复盘与共享GPT号池设计全景。" />
+  <meta property="og:title" content="iFinD Supercharts · 量化超级终端 — 界面与交互设计全景" />
+  <meta property="og:description" content="含实时可交互终端 + 8张 1920x1080 真实渲染高清界面图 + 像素级布局规范与完整色彩/组件体系说明。" />
+  <meta property="og:image" content="./screenshots/01_superchart_main.png" />
+  <style>
+    :root {
+      --bg: #080a0f;
+      --panel: #0f1219;
+      --card: #151923;
+      --elevated: #1c2230;
+      --border: #252b3b;
+      --border-hi: #374158;
+      --text: #e6e9f0;
+      --bright: #ffffff;
+      --muted: #8b93a7;
+      --accent: #2962ff;
+      --violet: #8b5cf6;
+      --gold: #f7b731;
+      --up: #f23645;
+      --dn: #089981;
+      --mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.65;
+      font-size: 14.5px;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #60a5fa; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 1360px; margin: 0 auto; padding: 28px 24px 80px; }
+    .hero {
+      background: linear-gradient(145deg, #111624 0%, #0b0e16 100%);
+      border: 1px solid var(--border-hi);
+      border-radius: 16px;
+      padding: 28px 32px;
+      margin-bottom: 28px;
+      box-shadow: 0 18px 50px rgba(0,0,0,0.55);
+    }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: #1a2236; color: #93c5fd; border: 1px solid #2b3958;
+    }
+    .badge.violet { background: rgba(139,92,246,0.16); color: #c4b5fd; border-color: rgba(139,92,246,0.4); }
+    .badge.green { background: rgba(8,153,129,0.16); color: #5eead4; border-color: rgba(8,153,129,0.4); }
+    h1 { margin: 0 0 10px; font-size: 28px; color: var(--bright); letter-spacing: -0.01em; }
+    h2 {
+      margin: 38px 0 16px; padding-bottom: 10px;
+      font-size: 21px; color: var(--bright);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px;
+    }
+    h3 { margin: 22px 0 10px; font-size: 16.5px; color: #f1f5f9; }
+    p { margin: 0 0 12px; color: #cbd5e1; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 9px 16px; border-radius: 8px; font-size: 13.5px; font-weight: 600;
+      border: 1px solid var(--border-hi); background: var(--elevated); color: var(--bright);
+      cursor: pointer; text-decoration: none !important; transition: all .15s;
+    }
+    .btn:hover { background: #273044; border-color: #4b5878; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary:hover { background: #1e53e5; }
+    .btn.violet { background: #6d28d9; border-color: #7c3aed; color: #fff; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px 20px;
+    }
+    .card h3 { margin-top: 0; }
+    pre.wireframe {
+      background: #05070b; color: #dbeafe;
+      border: 1px solid var(--border-hi); border-radius: 12px;
+      padding: 18px 20px; overflow-x: auto;
+      font-family: var(--mono); font-size: 12.2px; line-height: 1.5;
+    }
+    table {
+      width: 100%; border-collapse: collapse; margin: 12px 0 18px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+      font-size: 13.2px;
+    }
+    th, td { padding: 9px 12px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { background: #161b26; color: #f8fafc; font-weight: 600; }
+    tr:last-child td { border-bottom: 0; }
+    code {
+      font-family: var(--mono); font-size: 12.2px;
+      background: #1b2130; color: #e2e8f0; padding: 2px 6px; border-radius: 4px;
+    }
+    .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .up { color: var(--up); font-weight: 600; }
+    .dn { color: var(--dn); font-weight: 600; }
+    .muted { color: var(--muted); }
+    .swatch {
+      display: inline-block; width: 13px; height: 13px; border-radius: 3px;
+      vertical-align: -2px; margin-right: 5px; border: 1px solid rgba(255,255,255,0.22);
+    }
+    .live-frame-box {
+      background: var(--panel); border: 1px solid var(--border-hi);
+      border-radius: 14px; overflow: hidden; margin: 16px 0 26px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.65);
+    }
+    .live-frame-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 10px 14px; background: #141822; border-bottom: 1px solid var(--border);
+    }
+    .preset-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .p-pill {
+      padding: 5px 11px; border-radius: 6px; font-size: 12px; font-weight: 600;
+      background: #1d2332; color: #cbd5e1; border: 1px solid #2d364d; cursor: pointer;
+    }
+    .p-pill:hover, .p-pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    iframe.live-demo { width: 100%; height: 760px; border: 0; display: block; background: #000; }
+    .shot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(560px, 1fr)); gap: 20px; }
+    figure.shot-card {
+      margin: 0; background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden; display: flex; flex-direction: column;
+    }
+    figure.shot-card img {
+      width: 100%; height: auto; display: block; border-bottom: 1px solid var(--border);
+      background: #000;
+    }
+    figure.shot-card figcaption { padding: 14px 16px; font-size: 13px; color: #cbd5e1; }
+    figure.shot-card figcaption b { color: #fff; font-size: 14.5px; display: block; margin-bottom: 4px; }
+    .toc {
+      display: flex; flex-wrap: wrap; gap: 8px 16px;
+      padding: 12px 16px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 10px; margin-bottom: 24px; font-size: 13px;
+    }
+    @media (max-width: 720px) {
+      .shot-grid, .grid-2 { grid-template-columns: 1fr; }
+      iframe.live-demo { height: 560px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- HERO -->
+    <header class="hero">
+      <div class="badge-row">
+        <span class="badge">📈 TradingView Desktop Obsidian 架构</span>
+        <span class="badge green">⚡ 60fps HiDPI HTML5 Canvas 自研图表引擎</span>
+        <span class="badge violet">✨ 框选 K 线问 AI + 多人共享 ChatGPT OAuth 号池</span>
+      </div>
+      <h1>iFinD Supercharts · 量化超级终端 — 界面与交互设计全景说明</h1>
+      <p>
+        本页面提供<strong>「实时可交互终端预览 + 8 张 1920×1080 真实渲染界面截图 + 完整空间像素规范、色彩 Token 与交互状态拆解」</strong>三位一体展示，
+        无论是人类设计师/交易员直接在浏览器中交互体验，还是 AI 助手（如 ChatGPT Web Reader / 多模态视觉评审）读取 HTML 结构与截图，均可无损获取全部设计细节。
+      </p>
+      <div class="hero-actions">
+        <a class="btn primary" href="./terminal.html" target="_blank">🚀 全屏打开实时可交互终端 (terminal.html)</a>
+        <a class="btn violet" href="./terminal.html?segment=1" target="_blank">✨ 直接体验「框选 K 线段落问 AI」</a>
+        <a class="btn" href="./terminal.html?layout=quant_lab" target="_blank">🧪 打开「05. 量化实验室 (Pine 回测)」</a>
+        <a class="btn" href="./terminal.html?tab=financials" target="_blank">📊 打开「7 维深度财务指标」</a>
+        <a class="btn" href="./terminal.html?pool=1" target="_blank">🔑 打开「共享 GPT OAuth 号池弹窗」</a>
+      </div>
+    </header>
+
+    <nav class="toc" aria-label="设计文档目录">
+      <strong>快速导航：</strong>
+      <a href="#sec-live">1. 在线实时交互终端</a>
+      <a href="#sec-shots">2. 8大核心界面真实渲染高清图</a>
+      <a href="#sec-spatial">3. 屏幕空间架构与像素级栅格蓝图</a>
+      <a href="#sec-colors">4. 色彩系统与 6 套 K 线主题皮肤</a>
+      <a href="#sec-modules">5. 核心功能模块与微观交互拆解</a>
+      <a href="#sec-hub">6. 6套专业看盘布局与 12 个二级投研中心</a>
+      <a href="#sec-pool">7. 多人共享 ChatGPT OAuth 号池设计</a>
+      <a href="#sec-live-sample">8. 实时数据密度样本与快捷键体系</a>
+    </nav>
+
+    <!-- SECTION 1: LIVE EMBEDDED INTERACTIVE TERMINAL -->
+    <section id="sec-live">
+      <h2>1. 在线实时可交互超级终端（点击下方预设一键切换界面状态）</h2>
+      <p>下方内嵌窗口运行着 100% 真实的终端前端代码（搭载 2026-12-04 全天 55,608 条真实 A 股快照、多周期 K 线与 7 维财务数据），可直接点击标签页、切换皮肤、按住 <kbd>Shift</kbd> 拖动框选 K 线问 AI：</p>
+      <div class="live-frame-box">
+        <div class="live-frame-bar">
+          <div class="preset-pills" id="demo-presets">
+            <button class="p-pill active" data-src="./terminal.html">① 主看盘标准页 (同花顺 300033)</button>
+            <button class="p-pill" data-src="./terminal.html?segment=1">② 框选 K 线问 AI 复盘卡</button>
+            <button class="p-pill" data-src="./terminal.html?layout=mtf">③ 2×2 多周期共振布局</button>
+            <button class="p-pill" data-src="./terminal.html?layout=sector_rotation">④ 板块轮动全景</button>
+            <button class="p-pill" data-src="./terminal.html?layout=quant_lab">⑤ 量化实验室 (Pine 策略回测)</button>
+            <button class="p-pill" data-src="./terminal.html?tab=financials">⑥ 7 维财务指标瀑布图</button>
+            <button class="p-pill" data-src="./terminal.html?tab=screener">⑦ 5,583只股票筛选器</button>
+            <button class="p-pill" data-src="./terminal.html?pool=1">⑧ 共享 GPT OAuth 号池中心</button>
+          </div>
+          <a id="open-cur-tab" class="btn" style="padding:5px 11px;font-size:12px;" href="./terminal.html" target="_blank">↗ 新窗口全屏查看当前视图</a>
+        </div>
+        <iframe id="demo-iframe" class="live-demo" src="./terminal.html" title="iFinD Supercharts Live Interactive Terminal" loading="lazy"></iframe>
+      </div>
+    </section>
+
+    <!-- SECTION 2: 8 HIGH-RES REAL RENDERED SCREENSHOTS -->
+    <section id="sec-shots">
+      <h2>2. 核心界面 1920×1080 真实渲染高清截图（Visual Gallery）</h2>
+      <p>以下 8 张高清 PNG 均由 Chromium 引擎在 <code>1920×1080 @2x HiDPI</code> 下对真实运行页面直出截取（点击图片可查看原尺寸大图，或直接拖入多模态视觉对话）：</p>
+      <div class="shot-grid">
+        <figure class="shot-card">
+          <a href="./screenshots/01_superchart_main.png" target="_blank">
+            <img src="./screenshots/01_superchart_main.png" alt="主界面全景：浏览器式多标签栏、同花顺日K线实心蜡烛叠加均线与布林带、左侧极简画图与AI框选工具栏、右侧常驻自选表及下方完整版个股全维详情、最右44px图标导航轨" loading="lazy" />
+          </a>
+          <figcaption>
+            <b>图 01 · 超级图表主工作台（默认 TradingView 曜石黑 + A股红涨绿跌）</b>
+            顶部 36px 浏览器式多标签栏实时跳动现价与涨跌幅；中央 60fps Canvas 主图叠加 MA5/10/20 与 BOLL(20,2) 通道及 VOL 副图；右侧常驻栏上半区为分组折叠 Watchlist 自选表，下半区默认平铺个股全维详情（报价、成交量对比条、52周区间游标、紫色官方公告卡、财务迷你图、季节性与评级仪表盘）。
+            <div style="margin-top:6px;"><a href="./terminal.html" target="_blank">▶ 打开对应实时交互视图</a> · <a href="./screenshots/01_superchart_main.png" target="_blank">查看原图 PNG</a></div>
+          </figcaption>
+        </figure>
+
+        <figure class="shot-card">
+          <a href="./screenshots/02_kline_segment_ai.png" target="_blank">
+            <img src="./screenshots/02_kline_segment_ai.png" alt="框选K线段落问AI交互：K线主图紫色虚线高亮选中区间，上方弹出浮动AI复盘卡片展示区间涨跌幅、高低点与一键预设提问，右侧同步展开AI四维投研对话面板" loading="lazy" />
+          </a>
+          <figcaption>
+            <b>图 02 · 核心创新交互：「✨ 框选 K 线段落问 AI」+ 右侧 AI 投研对话</b>
+            点击左侧画图栏第二颗星芒工具或直接按住 <code>Shift + 鼠标左键拖动</code> 框选任意一段 K 线，画布绘制紫色半透明选区遮罩并就近弹出浮动复盘卡片，自动统计区间涨跌幅、高低振幅、阴阳线结构并关联<strong>同期公司官方公告</strong>进行归因。
+            <div style="margin-top:6px;"><a href="./terminal.html?segment=1" target="_blank">▶ 打开对应实时交互视图</a> · <a href="./screenshots/02_kline_segment_ai.png" target="_blank">查看原图 PNG</a></div>
+          </figcaption>
+        </figure>
+
+        <figure class="shot-card">
+          <a href="./screenshots/03_layout_mtf_amber.png" target="_blank">
+            <img src="./screenshots/03_layout_mtf_amber.png" alt="01. 多周期共振分析 (2x2 四图联动) 搭配彭博终端琥珀主题皮肤，同屏展示周线、日线、1小时、15分钟四个周期的K线结构" loading="lazy" />
+          </a>
+          <figcaption>
+            <b>图 03 · 内置布局「01. 多周期共振分析 (2×2)」× 彭博终端琥珀皮肤</b>
+            同一标的（如贵州茅台 / 同花顺）同屏联动渲染 <code>周线 / 日线 / 1小时 / 15分钟</code> 四张独立 Canvas 画布，同时展示一键切换「彭博终端琥珀（Bloomberg Amber）」皮肤效果（琥珀涨 <code>#ff9800</code> / 青色跌 <code>#00e5ff</code>）。
+            <div style="margin-top:6px;"><a href="./terminal.html?layout=mtf&skin=bloomberg_amber" target="_blank">▶ 打开对应实时交互视图</a> · <a href="./screenshots/03_layout_mtf_amber.png" target="_blank">查看原图 PNG</a></div>
+          </figcaption>
+        </figure>
+
+        <figure class="shot-card">
+          <a href="./screenshots/04_layout_sector_rotation.png" target="_blank">
+            <img src="./screenshots/04_layout_sector_rotation.png" alt="04. 板块轮动全景布局：左侧全A股二级行业面积热力图，右上8大领涨板块代理K线，右下45日相对收益轮动曲线" loading="lazy" />
+          </a>
+          <figcaption>
+            <b>图 04 · 内置布局「04. 板块轮动全景」</b>
+            左侧为按总市值加权的全 A 股行业板块 Treemap 热力图（颜色映射当日涨跌强度），右上展示领涨行业代表标的 K 线，右下绘制多行业 45 日超额相对收益轮动曲线，一眼锁定主线板块切换。
+            <div style="margin-top:6px;"><a href="./terminal.html?layout=sector_rotation" target="_blank">▶ 打开对应实时交互视图</a> · <a href="./screenshots/04_layout_sector_rotation.png" target="_blank">查看原图 PNG</a></div>
+          </figcaption>
+        </figure>
+
+        <figure class="shot-card">
+          <a href="./screenshots/05_layout_quant_lab.png" target="_blank">
+            <img src="./screenshots/05_layout_quant_lab.png" alt="05. 量化实验室 (Quant Lab)：左上带买卖点信号的K线主图，右上Pine风格策略脚本编辑器，中部策略净值回撤曲线与夏普胜率绩效卡，底部历史交易明细表" loading="lazy" />
+          </a>
+          <figcaption>
+            <b>图 05 · 内置布局「05. 量化实验室 (Quant Lab)」</b>
+            一站式策略研发闭环：左上 K 线直观标注每笔 <code>BUY / SELL</code> 信号箭头；右上内置可编辑 Pine 风格策略脚本（Supertrend / 双均线 / 布林均值回归 / MACD+RSI 共振），修改 <code>input(...)</code> 参数点击重跑即可实时刷新下方策略净值曲线、最大回撤、夏普比率、胜率盈亏比及逐笔交割单。
+            <div style="margin-top:6px;"><a href="./terminal.html?layout=quant_lab" target="_blank">▶ 打开对应实时交互视图</a> · <a href="./screenshots/05_layout_quant_lab.png" target="_blank">查看原图 PNG</a></div>
+          </figcaption>
+        </figure>
+
+        <figure class="shot-card">
+          <a href="./screenshots/06_financials_7tabs.png" target="_blank">
+            <img src="./screenshots/06_financials_7tabs.png" alt="7维深度财务指标中心：包含概览、报表、统计、预估、股息、收益、细分七个子标签，展示企业价值EV资本结构瀑布图、营收利润转换瀑布图与多期柱状折线图" loading="lazy" />
+          </a>
+          <figcaption>
+            <b>图 06 · 二级投研中心：「7 维深度财务指标」（概览 / 报表 / 统计 / 预估 / 股息 / 收益 / 细分）</b>
+            复刻机构级财务可视化：包含企业价值（EV）资本结构瀑布图、营收→毛利→营业利润→净利润转换漏斗瀑布图、按业务/地区收入拆分环，且在「报表」与「统计」子页<strong>点击任意一行会计科目即可动态叠加到上方趋势图对比</strong>；右侧 Watchlist 依然保持常驻。
+            <div style="margin-top:6px;"><a href="./terminal.html?tab=financials" target="_blank">▶ 打开对应实时交互视图</a> · <a href="./screenshots/06_financials_7tabs.png" target="_blank">查看原图 PNG</a></div>
+          </figcaption>
+        </figure>
+
+        <figure class="shot-card">
+          <a href="./screenshots/07_hub_screener.png" target="_blank">
+            <img src="./screenshots/07_hub_screener.png" alt="全A股5583只股票筛选器页面：顶部行业、市值规模、涨跌幅区间与指标维度胶囊筛选条，下方高密度等宽数字对齐行情与估值指标表格" loading="lazy" />
+          </a>
+          <figcaption>
+            <b>图 07 · 二级投研中心：「全 A 股 5,583 只股票筛选器」</b>
+            支持关键字、31 个申万/同花顺行业、市值分层（千亿巨头/中大盘/中小创）、涨跌区间及表头任意字段（总市值、涨跌幅、成交额、PE-TTM、ROE）毫秒级排序，点击任意行一键联动右侧详情或新开超级图表标签。
+            <div style="margin-top:6px;"><a href="./terminal.html?tab=screener" target="_blank">▶ 打开对应实时交互视图</a> · <a href="./screenshots/07_hub_screener.png" target="_blank">查看原图 PNG</a></div>
+          </figcaption>
+        </figure>
+
+        <figure class="shot-card">
+          <a href="./screenshots/08_gpt_oauth_pool_modal.png" target="_blank">
+            <img src="./screenshots/08_gpt_oauth_pool_modal.png" alt="ChatGPT OAuth 多人共享订阅号池与模型路由中心弹窗：顶部主推理通道、多号负载均衡策略、调用模型三联选择器，中部在线健康账号KPI与每张账号的5小时滚动窗口及周度总额度双进度条卡片" loading="lazy" />
+          </a>
+          <figcaption>
+            <b>图 08 · AI 基础设施弹窗：「✨ ChatGPT OAuth 多人共享订阅号池 & 模型路由中心」</b>
+            支持团队成员共享多个 ChatGPT Plus / Pro / Team 账号额度：顶部配置路由通道（GPT号池 → 备用 API Key → 本地量化引擎三级降级）与负载均衡策略（剩余额度优先 / 轮询 / 主备顺延 / 首选固定），实时可视化每个账号的 <strong>5 小时滚动窗口剩余 %</strong> 与 <strong>周度总额度剩余 %</strong>，并提供网页 PKCE 异地回调粘贴、8 位设备码、<code>auth.json</code> 导入三种防串号入池方式。
+            <div style="margin-top:6px;"><a href="./terminal.html?pool=1" target="_blank">▶ 打开对应实时交互视图</a> · <a href="./screenshots/08_gpt_oauth_pool_modal.png" target="_blank">查看原图 PNG</a></div>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- SECTION 3: SPATIAL ARCHITECTURE & PIXEL GRID -->
+    <section id="sec-spatial">
+      <h2>3. 屏幕空间架构与像素级栅格蓝图（Spatial Architecture）</h2>
+      <p>
+        整体界面融合了 <strong>TradingView Desktop</strong>（浏览器式多标签工作区 + 画布面积最大化 + 右侧常驻自选与检视面板 + 44px 窄轨）、
+        <strong>Bloomberg Terminal</strong>（高信息密度、等宽右对齐数字、<code>/</code> 秒级键盘指令）与
+        <strong>J.P. Morgan Salt Design System</strong>（克制深色表面层级、低视觉噪音、严禁横幅跑马灯打断盯盘）。
+      </p>
+
+      <pre class="wireframe">+----------------------------------------------------------------------------------------------------------------------+
+| [≡ 主菜单]  [ ● 300033 ▲332.50 +2.45% / 1×1 × ] [ 🧭 新标签页 × ] [+]          [🟢 LIVE 15:00:00] [🔍搜索 /] [红涨绿跌] [🔔] [✨GPT号池 3/4号·余82%] | &lt;-- 1. Top Browser Chrome (height: 36px, #14161d)
++----------------------------------------------------------------------------------------------------------------------+
+| [同 300033.SZ 同花顺] [⊕对比] | [分时][5分][15分][30分][1小时][日*][周][月] | [🕯换肤▾][📈指标▾][📊财务] | [⏰警报][⏪回放]   [✨框选K线问AI] [⊞单图标准▾] [📷][⛶] | &lt;-- 2A. SuperChart Toolbar (height: 38px)
++----+--------------------------------------------------------------------------------+---------------------------+----+
+| ┼  | [图例浮层] 同花顺 · D · O:326.00 H:335.80 L:324.50 C:332.50 (+2.45%)           | Watchlist · 自选 [24] [+] | 📋 |
+| ✨ |            MA5:328.14(金)  MA10:321.60(蓝)  MA20:312.05(粉)  BOLL(20,2)        | 商品    最新价  涨跌  涨跌%| ✨ |
+| -- |                                                                                | ▾ 核心指数                | ⏰ |
+| ／ |     60fps HiDPI HTML5 Canvas 主图画布 (约占屏幕总面积 72%~78%)                 | 000001 上证指数 ...       | 📊 |
+| ―  |     - 支持 6 种 K 线形态 + 6 套主题皮肤 + 鼠标滚轮平滑缩放拖拽                 | ▾ 自选股票 (实时闪烁跳动) | 📝 |
+| ▭  |     - 按住 Shift 左键拖拽任意区间 -&gt; 紫色虚线遮罩 + 弹出 [✨已选中K线段落] 卡  | 300033 同花顺  332.50 +2% |    |
+| 📏 |     - 自定义警报在对应价格处绘制右侧带标签虚线                                 | 600519 贵州茅台 ...       | -- |
+| ✂  |                                                                                +---------------------------+ 📅 |
+|    | - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -  | ====== 水平拖拽分隔条 ====| 🎯 |
+|    |     副图面板区：成交量 VOL + MA5 (可叠加开启 MACD(12,26,9) / RSI(14) 独立副图) | 个股全维详情 (默认激活)   | 📰 |
+| 🗑 |                                                                                | • 大字实时报价 &amp; 盘口状态 |    |
++----+--------------------------------------------------------------------------------+ • 成交量 vs 30日均量条    |    |
+| [5天][1个月][3个月][6个月][YTD][1年][5年][全部]  [⏪回放控制条(按需显隐)]  [%][log][自动] | • 当日/52周区间指针游标   |    |
++-------------------------------------------------------------------------------------+ • 紫色最新官方公告卡片    |    |
+  ^                                      ^                                        ^     • 关键统计 / EPS点阵 / 股息|  ^
+  42px 左侧极简画图与AI框选栏            中央多布局动态舞台 (1x1/2x2/3x3/轮动/回测)  |     • 三大财报联动迷你图      |  44px 最右图标轨
+  (sc-draw-rail)                         (sc-layout-host + 28px 底部时间轴控制栏)   |     • 6维阶段表现 / 评级仪表盘|  (再次点击当前图标可折叠整个右侧栏)
+                                                                                  +-- 可拖拽宽度右侧常驻栏 (默认 330px)</pre>
+
+      <table>
+        <thead>
+          <tr>
+            <th>区域模块</th>
+            <th>DOM 容器 / 类名</th>
+            <th>尺寸与响应式策略</th>
+            <th>核心设计意图</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. 顶部浏览器标签栏</strong></td>
+            <td><code>header#top-chrome</code></td>
+            <td>固定高度 <code>36px</code>，横向无滚动条弹性压缩标签</td>
+            <td>替代传统笨重左侧导航菜单；超级图表标签直接在标题内实时跳动最新价与涨跌色点，多标的盯盘无需来回切页即可感知异动。</td>
+          </tr>
+          <tr>
+            <td><strong>2. 图表顶部工具条</strong></td>
+            <td><code>.sc-toolbar</code></td>
+            <td>固定高度 <code>38px</code>，分组竖线 <code>1px</code> 视觉隔离</td>
+            <td>遵循左→右高频到低频动线：<code>标的代码</code> → <code>周期切换</code> → <code>换肤/指标/财务</code> → <code>警报/回放</code> → 右侧高亮 <code>✨ 框选K线问AI</code> 与 <code>布局切换</code>。</td>
+          </tr>
+          <tr>
+            <td><strong>3. 左侧极简画图栏</strong></td>
+            <td><code>aside#sc-draw-rail</code></td>
+            <td>固定宽度 <code>42px</code></td>
+            <td>刻意克制传统软件几十个低频画线按钮的视觉压迫，仅保留最核心的 7 项：十字光标、<strong>✨ 段落框选问 AI（紫光强调）</strong>、趋势线、水平支撑线、箱体矩形、量价测量尺、<code>✂</code> K线剪断回放。</td>
+          </tr>
+          <tr>
+            <td><strong>4. 中央多布局主舞台</strong></td>
+            <td><code>main#stage-left</code></td>
+            <td><code>flex: 1</code> 自适应占满剩余宽高，<code>devicePixelRatio</code> 超清渲染</td>
+            <td>承载 6 套专业看盘布局或 12 个全屏二级投研中心页面（财务指标、筛选器、热图、期权等），切换标签时零闪烁。</td>
+          </tr>
+          <tr>
+            <td><strong>5. 右侧常驻双层侧栏</strong></td>
+            <td><code>aside#right-sidebar</code></td>
+            <td>默认宽度 <code>330px</code>（支持左右拖拽 <code>250px~540px</code> 及完全收起；上下比例亦可拖拽）</td>
+            <td><strong>跨页面上下文锚点</strong>：无论左侧切换到财务报表、热力图还是筛选器，右侧上半部 Watchlist 自选表始终常驻，点击任意股票全局联动。</td>
+          </tr>
+          <tr>
+            <td><strong>6. 最右窄图标导航轨</strong></td>
+            <td><code>nav#right-rail</code></td>
+            <td>固定宽度 <code>44px</code></td>
+            <td>一键切换下半屏检视器（<code>详情 / AI对话 / 警报异动 / 五档盘口 / 备忘</code>），<strong>再次点击当前激活图标即可瞬间收起整个右侧栏</strong>释放 95% 画布面积。</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SECTION 4: COLOR SYSTEM & 6 SKINS -->
+    <section id="sec-colors">
+      <h2>4. 色彩系统（60-30-10 法则）与 6 套 K 线主题皮肤</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>4.1 全局界面基础语义色（CSS Custom Properties）</h3>
+          <p>遵循 <strong>60% 深邃中性底色 + 30% 多层级灰白数据排版 + 10% 高对比语义信号色</strong>，杜绝廉价大面积渐变横幅：</p>
+          <table>
+            <thead>
+              <tr><th>Token 变量</th><th>色值</th><th>应用层级</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>--bg-pure</code></td><td><span class="swatch" style="background:#000000"></span><code>#000000</code></td><td>K 线主画布纯黑底层，最大化蜡烛与均线对比度</td></tr>
+              <tr><td><code>--bg-chrome</code> / <code>--bg-panel</code></td><td><span class="swatch" style="background:#0f1117"></span><code>#0d0e12</code> / <code>#0f1117</code></td><td>顶部浏览器栏、侧边常驻面板一级背景</td></tr>
+              <tr><td><code>--bg-card</code> / <code>--bg-elevated</code></td><td><span class="swatch" style="background:#151821"></span><code>#151821</code> / <code>#1c202b</code></td><td>统计卡片、下拉浮层（Popover）、模态框表面</td></tr>
+              <tr><td><code>--border</code> / <code>--border-strong</code></td><td><span class="swatch" style="background:#232733"></span><code>#232733</code> / <code>#323746</code></td><td>1px 低干扰结构分割线与输入控件描边</td></tr>
+              <tr><td><code>--up</code> / <code>--dn</code> (A股模式)</td><td><span class="swatch" style="background:#f23645"></span><code>#f23645</code> / <span class="swatch" style="background:#089981"></span><code>#089981</code></td><td>默认 A 股红涨绿跌；顶栏一键切换 <code>body.intl-polarity</code> 国际绿涨红跌</td></tr>
+              <tr><td><code>--accent</code> / <code>--ai-violet</code> / <code>--gold</code></td><td><span class="swatch" style="background:#2962ff"></span><code>#2962ff</code> / <span class="swatch" style="background:#8b5cf6"></span><code>#8b5cf6</code> / <span class="swatch" style="background:#f7b731"></span><code>#f7b731</code></td><td>交互主色电光蓝、AI 原生能力专属星芒紫、MA5 攻击线焦点金</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h3>4.2 内置 6 套 K 线主题皮肤与 6 种图表形态</h3>
+          <p>支持 <strong>实心蜡烛、空心蜡烛、美国线 OHLC、平均 K 线 Heikin-Ashi、渐变面积图、收盘折线图</strong> 6 种形态与 6 套配色一键实时换肤：</p>
+          <table>
+            <thead>
+              <tr><th>皮肤名称 (ID)</th><th>画布 / 网格</th><th>均线与涨跌特色</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>TradingView 曜石黑</strong><br><code>tv_obsidian</code></td><td><span class="swatch" style="background:#000000"></span><code>#000000</code> / <code>#11141c</code></td><td>高对比专业盯盘默认主题；金/蓝/粉/青四色均线 + 蓝透布林带</td></tr>
+              <tr><td><strong>同花顺深空蓝</strong><br><code>ths_classic</code></td><td><span class="swatch" style="background:#131722"></span><code>#131722</code> / <code>#1d2230</code></td><td>国内老股民熟悉配色，默认开启空心阳线（<code>hollowUpDefault</code>）与白/黄/紫/绿均线</td></tr>
+              <tr><td><strong>彭博终端琥珀</strong><br><code>bloomberg_amber</code></td><td><span class="swatch" style="background:#070709"></span><code>#070709</code> / <code>#1a1508</code></td><td>机构复古终端风格，专属琥珀橙涨 <code>#ff9800</code> + 电光青跌 <code>#00e5ff</code></td></tr>
+              <tr><td><strong>赛博暗夜霓虹</strong><br><code>cyber_neon</code></td><td><span class="swatch" style="background:#070a14"></span><code>#070a14</code> / <code>#11192e</code></td><td>洋红 <code>#ff2a85</code> 与荧光青 <code>#00f5d4</code> 高饱和科技感</td></tr>
+              <tr><td><strong>极简素雅白昼</strong><br><code>paper_light</code></td><td><span class="swatch" style="background:#ffffff"></span><code>#ffffff</code> / <code>#eef1f6</code></td><td>唯一亮色研报模式（<code>lightMode: true</code>），适合截图插入投研文档打印</td></tr>
+              <tr><td><strong>护眼暖灰松石</strong><br><code>warm_slate</code></td><td><span class="swatch" style="background:#171a1f"></span><code>#171a1f</code> / <code>#22262e</code></td><td>柔和珊瑚橙 <code>#ff7043</code> 与松石绿 <code>#4db6ac</code>，降低夜间长时复盘眼疲劳</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: CORE MODULES & INTERACTION FLOWS -->
+    <section id="sec-modules">
+      <h2>5. 核心功能模块与微观交互设计拆解</h2>
+      <div class="grid-3">
+        <div class="card">
+          <h3>✨ 1. 框选 K 线段落问 AI（核心差异化交互）</h3>
+          <p>解决传统行情软件「看图和问 AI 割裂、需要手打日期和价格描述」的痛点：</p>
+          <ul>
+            <li><strong>零门槛手势</strong>：在任意 K 线图上直接按住 <code>Shift + 左键拖拽</code>（或点左侧 <code>✨</code> 工具），画布即时渲染紫色半透明虚线框与起止 K 线高亮。</li>
+            <li><strong>就近浮动复盘卡</strong>：松开鼠标瞬间在选区旁弹出 <code>.ai-seg-card</code>，自动算出选中根数、区间累计涨跌幅、最高/最低价，并提供 3 个一键追问胶囊（「为什么这样走？」「量价与主力行为」「后续支撑与压力推演」）。</li>
+            <li><strong>量价 + 官方公告双归因</strong>：后端自动提取该日期窗口内的吞没/长影线/放量突破形态，并自动检索匹配同时间窗口内的<strong>公司官方 PDF 公告</strong>一并喂给大模型，结论同步沉淀至右侧 AI 对话流。</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3>📋 2. 右侧个股全维详情长面板（Inspector）</h3>
+          <p>点击自选表任意股票，右下检视器无需跳转即可纵向浏览 11 层深度基本面与市场卡片：</p>
+          <ol style="padding-left:18px;margin:0;color:#cbd5e1;font-size:13.2px;">
+            <li>大字号实时报价 + 涨跌额/涨跌幅 + 行业与市场状态徽章</li>
+            <li>今日成交量 vs 30日均量彩色双轨对比条</li>
+            <li>当日高低区间 &amp; 52 周高低位置三角游标尺</li>
+            <li><strong>紫色高亮最新官方公告速览卡</strong>（点击直达 PDF 原文）</li>
+            <li>核心估值统计网格（总市值、流通市值、PE-TTM、PB、ROE、股息率，支持展开更多）</li>
+            <li>季度 EPS 实际值 vs 分析师一致预期双色点阵图</li>
+            <li>年度股利派息率与现金分红环形图</li>
+            <li><strong>三大财务报表联动迷你柱线图</strong>（损益表/资产负债表/现金流 × 年度/季度切换）</li>
+            <li>6 维阶段涨跌表现色块（1周 / 1月 / 3月 / 6月 / YTD / 1年）</li>
+            <li>近 3 年月度季节性规律叠加曲线</li>
+            <li>技术指标综合评级 &amp; 机构分析师评级<strong>双半圆仪表盘</strong> + 关联债券/期权入口</li>
+          </ol>
+        </div>
+
+        <div class="card">
+          <h3>⏪ 3. 双模历史回放与严格分级告警</h3>
+          <ul>
+            <li><strong>iFinD 3秒级逐笔快照回放 + <code>✂</code> K线剪断回放</strong>：既可按真实盘口 3 秒一帧回放分时与五档盘口（支持 <code>1x / 5x / 10x / 30x / 60x / MAX</code> 与 <code>09:30 / 10:30 / 13:00 / 14:30</code> 锚点秒跳），也可点击左侧剪刀工具在任意历史 K 线处「一刀剪断」抹去未来行情，按单步 <code>▶|</code> 训练盘感。</li>
+            <li><strong>可组合条件警报</strong>：支持价格穿越、当日涨跌幅、价格穿均线、双均线金叉死叉、布林带突破、MACD 金叉死叉 6 类规则，并在 K 线画布对应价位绘制虚线标尺。</li>
+            <li><strong>反打扰通知分级</strong>：彻底取消顶部跑马灯；一般异动静默归档进异动日志并更新右侧角标，仅高优触发在右上角弹出克制的深色卡片（最多叠 4 张，点击直接跳转对应标的图表）并配 5 套可选环境音效包（Glass / Studio / Minimal / Zen / Organic）。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 6: 6 LAYOUTS & 12 HUB VIEWS -->
+    <section id="sec-hub">
+      <h2>6. 内置 6 套专业投研布局与 12 大二级投研中心</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>6.1 图表顶栏一键切换的 6 套内置看盘布局</h3>
+          <table>
+            <thead><tr><th>布局预设</th><th>网格结构</th><th>核心投研场景</th></tr></thead>
+            <tbody>
+              <tr><td><strong>单图标准</strong></td><td><code>1×1</code></td><td>沉浸式主图 + VOL/MACD/RSI 多副图深度复盘与画线</td></tr>
+              <tr><td><strong>01. 多周期分析</strong></td><td><code>2×2</code></td><td>同一标的 <code>周线 / 日线 / 1小时 / 15分</code> 四图同屏大小周期共振确认</td></tr>
+              <tr><td><strong>02. 全球市场雷达</strong></td><td><code>3×3</code></td><td>标普500、纳指100、VIX、沪深300、恒指、恒科、美元指数、美债10Y、离岸人民币跨资产宏观监控</td></tr>
+              <tr><td><strong>03. 主视图与上下文</strong></td><td><code>左1 + 右3</code></td><td>左侧个股大主图 + 右侧纵向并列沪深300、创业板指与同行业龙头对照</td></tr>
+              <tr><td><strong>04. 板块轮动全景</strong></td><td><code>三联异构</code></td><td>全市场行业面积热力图 + 8大领涨板块代理 K 线 + 45日相对强弱轮动曲线</td></tr>
+              <tr><td><strong>05. 量化实验室</strong></td><td><code>四象限工作台</code></td><td>买卖信号 K 线 + Pine 脚本在线编辑器 + 策略净值/回撤曲线 + 夏普/胜率绩效与交割明细</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h3>6.2 浏览器「新标签页」直达的 12 个二级全屏模块</h3>
+          <table>
+            <thead><tr><th>模块名称</th><th>核心可视化与交互亮点</th></tr></thead>
+            <tbody>
+              <tr><td><strong>财务指标 (7子签)</strong></td><td><code>概览 / 报表 / 统计 / 预估 / 股息 / 收益 / 细分</code>；含 EV 瀑布图、利润漏斗瀑布图，点击任意财报科目行动态叠加趋势图</td></tr>
+              <tr><td><strong>股票筛选器</strong></td><td>全市场 5,583+ 只 A 股按行业、市值、涨跌、估值与 ROE 实时过滤排序</td></tr>
+              <tr><td><strong>热图 · 股票 / ETF</strong></td><td>支持全市场及沪市/深市/创业板/科创板切换的市值面积 Treemap 热力图</td></tr>
+              <tr><td><strong>季节性 / 技术指标</strong></td><td>多年月度胜率热力矩阵；10 周期切换的 3 大半圆仪表盘（震荡/均线/综合）+ 26 项指标明细与 5 类枢轴点</td></tr>
+              <tr><td><strong>期权 / 债券 / 收益率曲线</strong></td><td>T 型期权报价链 + IV 波动率微笑曲线 + 期限结构；公司债与可转债列表；中美主权国债收益率曲线对比</td></tr>
+              <tr><td><strong>日历 / 新闻流 / 投资组合</strong></td><td>宏观大事件、财报披露与新股 IPO 申购日历；官方公告流；本地持仓盈亏与仓位分布跟踪</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 7: SHARED CHATGPT OAUTH POOL -->
+    <section id="sec-pool">
+      <h2>7. 多人共享 ChatGPT OAuth 订阅号池与智能模型路由设计</h2>
+      <div class="card">
+        <p>针对量化团队多人高频使用「框选 K 线问 AI」与个股诊断的场景，右上角 <code>✨ GPT 号池</code> 胶囊（实时显示如 <code>🟢 3/4号 · 余82%</code>）点击后打开完整的账号池调度中心：</p>
+        <div class="grid-3">
+          <div>
+            <h3>① 三级降级主推理通道</h3>
+            <p class="muted">支持 <code>智能路由 (GPT号池 → 备用 API Key → 本地毫秒级量化引擎)</code>，即使所有外部网络或配额耗尽，也能无缝回退至本地形态与统计引擎，保证交易时段零报错中断。</p>
+          </div>
+          <div>
+            <h3>② 四种负载均衡与双维度配额条</h3>
+            <p class="muted">支持「剩余额度优先」「轮询均摊」「主备顺延」「固定首选号」；每张账号卡片直观展示 <strong>5小时滚动窗口剩余百分比（含倒计时）</strong> 与 <strong>周度总额度剩余百分比</strong>，遇 429 自动标记黄色冷却并毫秒级切下一健康账号。</p>
+          </div>
+          <div>
+            <h3>③ 异地友好的三合一防串号接入</h3>
+            <p class="muted">提供：① PKCE 网页授权（默认带 <code>prompt=login</code> 防浏览器 Cookie 串号，且支持异地电脑复制 <code>localhost:1455/auth/callback?...</code> 粘贴入池）；② 8 位设备验证码登录；③ 直接粘贴 <code>auth.json</code> / Refresh Token 导入。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 8: REAL DATA DENSITY SAMPLE & SHORTCUTS -->
+    <section id="sec-live-sample">
+      <h2>8. 界面实时数据渲染样本与键盘快捷键体系</h2>
+      <p>以下为终端在回放快照时刻（<code>300033.SZ 同花顺</code> 最新价 <span class="num dn">198.16 (-2.62%)</span>）右侧常驻栏实际展示的等宽右对齐（<code>font-variant-numeric: tabular-nums</code>）数据样本：</p>
+      <div class="grid-2">
+        <div>
+          <h3>右侧常驻自选股票样本（Watchlist）</h3>
+          <table>
+            <thead><tr><th>商品 (代码 + 名称)</th><th>最新价</th><th>涨跌额</th><th>涨跌幅%</th></tr></thead>
+            <tbody>
+              <tr><td><code>300033.SZ</code> <b>同花顺</b></td><td class='num'>198.16</td><td class='num dn'>-5.34</td><td class='num dn'>-2.62%</td></tr>
+<tr><td><code>600519.SH</code> <b>贵州茅台</b></td><td class='num'>1513.00</td><td class='num up'>+28.00</td><td class='num up'>+1.89%</td></tr>
+<tr><td><code>300750.SZ</code> <b>宁德时代</b></td><td class='num'>205.02</td><td class='num dn'>-6.63</td><td class='num dn'>-3.13%</td></tr>
+<tr><td><code>002594.SZ</code> <b>比亚迪</b></td><td class='num'>72.20</td><td class='num dn'>-1.37</td><td class='num dn'>-1.86%</td></tr>
+<tr><td><code>688981.SH</code> <b>中芯国际</b></td><td class='num'>129.25</td><td class='num dn'>-0.75</td><td class='num dn'>-0.58%</td></tr>
+<tr><td><code>000001.SZ</code> <b>平安银行</b></td><td class='num'>12.19</td><td class='num up'>+0.09</td><td class='num up'>+0.74%</td></tr>
+<tr><td><code>600036.SH</code> <b>招商银行</b></td><td class='num'>42.18</td><td class='num up'>+0.13</td><td class='num up'>+0.31%</td></tr>
+<tr><td><code>601318.SH</code> <b>中国平安</b></td><td class='num'>55.13</td><td class='num dn'>-0.39</td><td class='num dn'>-0.70%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <h3>核心宽基指数与全局快捷键</h3>
+          <table>
+            <thead><tr><th>核心指数</th><th>最新点位</th><th>涨跌幅%</th></tr></thead>
+            <tbody>
+              <tr><td><code>000001.SH</code> <b>上证指数</b></td><td class='num'>3618.69</td><td class='num dn'>-1.24%</td></tr>
+<tr><td><code>399001.SZ</code> <b>深证成指</b></td><td class='num'>10701.06</td><td class='num dn'>-3.03%</td></tr>
+<tr><td><code>399006.SZ</code> <b>创业板指</b></td><td class='num'>2354.09</td><td class='num dn'>-4.48%</td></tr>
+<tr><td><code>000688.SH</code> <b>科创50</b></td><td class='num'>1383.20</td><td class='num dn'>-1.04%</td></tr>
+<tr><td><code>000300.SH</code> <b>沪深300</b></td><td class='num'>4059.93</td><td class='num dn'>-0.40%</td></tr>
+            </tbody>
+          </table>
+          <table>
+            <thead><tr><th>快捷键</th><th>触发交互动作</th></tr></thead>
+            <tbody>
+              <tr><td><code>/</code></td><td>任意界面秒开全局搜索框（覆盖 5,583 只 A 股 / ETF / 指数 / 全球跨资产）</td></tr>
+              <tr><td><code>Shift + 鼠标左键拖动</code></td><td>在 K 线画布直接框选任意历史区间并弹出「✨ 框选 K 线问 AI」复盘卡片</td></tr>
+              <tr><td><code>Alt + A</code></td><td>基于当前标的快速打开可组合条件警报创建弹窗</td></tr>
+              <tr><td><code>Ctrl + T</code> / <code>Esc</code></td><td>新建超级图表标签页 / 关闭所有浮窗并重置十字光标工具</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const iframe = document.getElementById("demo-iframe");
+      const openBtn = document.getElementById("open-cur-tab");
+      document.querySelectorAll("#demo-presets .p-pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#demo-presets .p-pill").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          const src = btn.getAttribute("data-src");
+          iframe.src = src;
+          openBtn.href = src;
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
